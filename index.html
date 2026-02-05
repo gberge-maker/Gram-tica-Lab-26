@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gramática Lab - PAU 2026</title>
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonts -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&family=Inter:wght@300;400;500;600&display=swap');
+        
+        :root {
+            --bg-dark: #020617;
+            --glass-border: rgba(56, 189, 248, 0.2);
+            --glass-bg: rgba(15, 23, 42, 0.65);
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--bg-dark);
+            color: #e2e8f0;
+            margin: 0;
+            min-height: 100vh;
+            
+            /* PATRÓN ENJAMBRE (HIVE) */
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(56, 189, 248, 0.08) 0%, transparent 25%), 
+                radial-gradient(circle at 85% 30%, rgba(124, 58, 237, 0.08) 0%, transparent 25%), 
+                linear-gradient(30deg, #1e293b 12%, transparent 12.5%, transparent 87%, #1e293b 87.5%, #1e293b),
+                linear-gradient(150deg, #1e293b 12%, transparent 12.5%, transparent 87%, #1e293b 87.5%, #1e293b),
+                linear-gradient(30deg, #1e293b 12%, transparent 12.5%, transparent 87%, #1e293b 87.5%, #1e293b),
+                linear-gradient(150deg, #1e293b 12%, transparent 12.5%, transparent 87%, #1e293b 87.5%, #1e293b),
+                linear-gradient(60deg, #0f172a 25%, transparent 25.5%, transparent 75%, #0f172a 75%, #0f172a),
+                linear-gradient(60deg, #0f172a 25%, transparent 25.5%, transparent 75%, #0f172a 75%, #0f172a);
+            background-size: 100% 100%, 100% 100%, 60px 105px, 60px 105px, 60px 105px, 60px 105px, 60px 105px, 60px 105px;
+            background-position: 0 0, 0 0, 0 0, 0 0, 30px 53px, 30px 53px, 0 0, 30px 53px;
+            background-attachment: fixed;
+        }
+        
+        h1, h2, h3, .font-display { font-family: 'Space Grotesk', sans-serif; }
+        
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .glass-header {
+            background: rgba(2, 6, 23, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--glass-border);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .glass-input {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: white;
+            backdrop-filter: blur(4px);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #38bdf8 0%, #a78bfa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(56, 189, 248, 0.3);
+        }
+
+        .card-hover { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .card-hover:hover { 
+            transform: translateY(-4px); 
+            box-shadow: 0 10px 40px -10px rgba(56, 189, 248, 0.2);
+            border-color: rgba(56, 189, 248, 0.5);
+            background: rgba(30, 41, 59, 0.9);
+        }
+        
+        .fade-enter { opacity: 0; transform: translateY(10px); }
+        .fade-enter-active { opacity: 1; transform: translateY(0); transition: opacity 300ms, transform 300ms; }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        
+        .uppercase-safe { text-transform: uppercase; }
+        .absolute-center-x { position: absolute; left: 50%; transform: translateX(-50%); }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- ICONOS ---
+        const Icons = {
+            Microscope: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></svg>,
+            Key: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21 2-2 2m-7.6 7.6a6.5 6.5 0 1 1 5.3 5.3L3 21l-3-9 2.4-1.2"/></svg>,
+            BookOpen: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>,
+            Atom: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"/><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"/><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"/></svg>,
+            Puzzle: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19.439 15.424a1 1 0 0 0-1.026 1.614l.024.015c1.518.956 2.267 2.53 1.942 4.19-.326 1.66-1.636 2.87-3.296 3.031-1.758.17-3.407-1.024-3.82-2.73l-.015-.058a1 1 0 0 0-1.926.518l.015.058c.79 3.267 3.937 5.535 7.29 5.21 3.256-.316 5.803-2.776 6.305-5.914.502-3.137-.92-6.14-3.793-7.934ZM8.5 13a1 1 0 0 0-1-1H5a1 1 0 0 1-1-1V8a1 1 0 0 0-2 0v3a3 3 0 0 0 3 3h2.5a1 1 0 0 0 1-1Z"/><path d="M12.5 10a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 2 0v-3a3 3 0 0 0-3-3h-2.5a1 1 0 0 0-1 1Z"/><path d="M12 2a1 1 0 0 0-1 1v2.5a1 1 0 0 0 1 1 3 3 0 0 0 3-3V1a1 1 0 0 0-1-1h-2Z"/><path d="M10 5.5v-2a1 1 0 0 0-2 0v3a1 1 0 0 0 1 1H5.5a1 1 0 0 0 0 2H9a3 3 0 0 0 1-2.5Z"/></svg>,
+            Check: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
+            Alert: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>,
+            Wand: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 4V2"/><path d="M15 16v-2"/><path d="M8 9h2"/><path d="M20 9h2"/><path d="M17.8 11.8 19 13"/><path d="M15 9h0"/><path d="M17.8 6.2 19 5"/><path d="m3 21 9-9"/><path d="M12.2 6.2 11 5"/></svg>,
+            Map: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>,
+            Cube: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.12 6.4-6.05-4.06a2 2 0 0 0-2.17-.05L2.9 8.12a2 2 0 0 0-.9 1.7v5.85a2 2 0 0 0 .9 1.7l9.05 5.25a2 2 0 0 0 2.17.02l10-6.6a2 2 0 0 0 1-1.73V8.13a2 2 0 0 0-1.03-1.73Z"/><path d="m7 12 5-3 5 3"/><path d="M12 21v-8"/></svg>,
+            Search: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>,
+            Target: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>,
+            Layers: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>,
+            Back: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        };
+
+        // --- DATOS ---
+        const teoria = {
+            morfologia: [
+                { categoria: "Nombre", definicion: "Núcleo del SN. Designa entidades.", subclases: ["Comunes/Propios: mesa / María", "Concretos/Abstractos: agua / verdad", "Contables/Incontables: libro / arena (Clave en sintaxis)", "Individuales/Colectivos: pino / pinar"], nota: "La distinción Contable/Incontable afecta a la concordancia con cuantificadores." },
+                { categoria: "Adjetivo", definicion: "Núcleo del SAdj. Modifica al sustantivo.", subclases: ["Calificativos: Cualidad inherente, graduable (Día soleado).", "Relacionales: Clasifican, no graduables, siempre pospuestos (Crisis económica).", "Adverbiales: Valor temporal/modal (Presunto autor, actual rey).", "Determinativos: Escasos (Diversas fuentes, numerosos casos)."] },
+                { categoria: "Determinante", definicion: "Actualizador. Legitima al sujeto preverbal.", subclases: ["Artículos: El, la, lo (neutro), un, una...", "Demostrativos: Este, ese, aquel (señalan distancia).", "Posesivos (prenominales): Mi, tu, su (pertenencia).", "Relativos: Cuanto/a/os/as (cantidad relativa).", "Cuantificadores: Numerales (dos), Indefinidos (muchos).", "Interrogativos/Exclamativos: Qué, cuánto."] },
+                { categoria: "Pronombre", definicion: "Categoría cerrada. Sustituye al SN sin núcleo explícito.", subclases: ["Personales: Yo, tú, le, se, mí, ti...", "Demostrativos NEUTROS: Esto, eso, aquello.", "Indefinidos: Alguien, nadie, nada, algo.", "Relativos: Quien, que (el que/la que).", "Interrogativos: Quién, cuál."], nota: "NGLE: 'Este' o 'La mía' son determinantes con elipsis nominal, no pronombres." },
+                { categoria: "Verbo (Sintaxis)", definicion: "Núcleo del predicado.", subclases: ["Transitivos: Seleccionan CD (Comer manzanas).", "Inergativos: Intransitivo Agente (Llorar, correr).", "Inacusativos: Intransitivo Paciente (Nacer, llegar).", "Copulativos: Exigen atributo (Ser, estar, parecer).", "Semicopulativos: Aportan cambio/aspecto (Volverse, quedarse)."] },
+                { categoria: "Verbo (Aspecto)", definicion: "Aktionsart (Significado temporal interno).", subclases: ["Estados: Durativos, no dinámicos (Saber, amar).", "Actividades: Dinámicos, sin límite (Correr, nadar).", "Realizaciones: Dinámicos, con límite (Escribir una carta).", "Logros: Puntuales, cambio de estado (Llegar, explotar)."] },
+                { categoria: "Adverbio", definicion: "Modificador invariable.", subclases: ["Léxicos: Lugar, tiempo, modo (Bien, allí).", "Deícticos: Señalan situación (Aquí, ahora, ayer).", "Pronominales: Referenciales (Donde, cuando, como).", "Foco: Resaltan elementos (Incluso, solo, también).", "Enunciación: Actitud del hablante (Sinceramente, francamente).", "Enunciado: Valoran verdad (Posiblemente, afortunadamente)."] },
+                { categoria: "Preposición", definicion: "Introduce Término. Clase cerrada.", subclases: ["A, ante, bajo, con, contra...", "Versus, vía, durante, mediante."], nota: "Prueba: Rigen caso terminal en pronombres (por ti, sin mí)." },
+                { categoria: "Conjunción", definicion: "Conector de oraciones o palabras.", subclases: ["Coordinantes: y, pero, o (unen mismo nivel).", "Subordinantes: que, si, porque, aunque (introducen dependencia)."], nota: "Prueba de caso: Rigen sujeto tónico (Que tú / *Por tú)." }
+            ],
+            sintagmas: [
+                { nombre: "Sintagma Nominal (SN)", estructura: "(Mod. Det) + (CN) + Núcleo + (CN) + (Compl.)", complementos: ["CN: SAdj (coche rojo)", "CN: SPrep (coche de Luis)", "Aposición: SN (mi primo Luis)", "Oración Subordinada (la casa que vi)"], ej: "El (Mod. Det) misterioso (CN) coche (N) rojo (CN)." },
+                { nombre: "Sintagma Adjetival (SAdj)", estructura: "(Mod. Adv) + Núcleo + (Complementos)", complementos: ["C.Adj: SPrep (harto de ti)", "C.Adj: SAdv (poco frecuente: harto hoy)"], ej: "Muy (Mod. Adv) harto (N) de ti (C.Adj)." },
+                { nombre: "Sintagma Adverbial (SAdv)", estructura: "(Mod. Adv) + Núcleo + (Complementos)", complementos: ["C.Adv: SPrep (lejos de casa)"], ej: "Bastante (Mod. Adv) lejos (N) de casa (C.Adv)." },
+                { nombre: "Sintagma Preposicional (SPrep)", estructura: "Enlace + Término", complementos: ["Término: SN, SAdv, SAdj, Oración"], ej: "Con (E) su permiso (T - SN)." },
+                { nombre: "Sintagma Verbal (SV)", estructura: "Núcleo + Argumentos + Adjuntos", complementos: ["CD, CI, CRV, CC, Atributo, Predicativo..."], ej: "Come (N) pan (CD) allí (CC). (Orden flexible por Topicalización/Focalización)." },
+                { nombre: "CN Sin Determinante", estructura: "Estructuras especiales en aposición o léxicas.", complementos: ["SAdj: Página web, Clave pública.", "SAdv: Gente así, Mar adentro, Día antes."], ej: "Sustantivo + Adyacente directo sin nexo ni artículo." }
+            ],
+            oracion: [
+                { tipo: "Según la Voz", desc: "Relación entre el sujeto y la acción.", subtipos: ["Activa: Sujeto Agente (Ana lee).", "Pasiva Perifrástica: Ser + Participio (Es leído).", "Pasiva Refleja: Se + Verbo Activo + Sujeto Paciente (Se venden pisos)."] },
+                { tipo: "Según el Sujeto", desc: "Presencia o ausencia de sujeto gramatical.", subtipos: ["Personal: Tiene sujeto explícito o tácito (Comemos).", "Impersonal: Sin sujeto gramatical.", "- Natural: (Llueve, nieva).", "- Gramaticalizada: (Hay pan, Hace calor, Es tarde).", "- Refleja: (Se vive bien aquí)."] },
+                { tipo: "Transitividad", desc: "Presencia de CD y dirección de la acción.", subtipos: ["Transitiva: Tiene CD (Compré pan).", "Intransitiva: No tiene CD (Nació ayer).", "Reflexiva: Acción recae en el sujeto. Admite 'a sí mismo' (Se lava).", "Recíproca: Acción mutua entre sujetos. Admite 'mutuamente' (Se besan)."] },
+                { tipo: "Naturaleza Predicado", desc: "Verbo pleno vs unión.", subtipos: ["Predicativa: Verbo pleno (Corre, lee, duerme).", "Copulativa: Verbo copulativo (Ser, estar) + Atributo.", "Semicopulativa: Verbo pierde significado léxico (Se volvió loco) + Atributo."] }
+            ],
+            sintaxis: {
+                argumentos: [
+                    { funcion: "Sujeto", definicion: "Concuerda con verbo en número y persona. NUNCA empieza por preposición (salvo 'entre' y 'hasta').", tipos: ["Agente (Juan corre)", "Paciente (El árbol cayó)", "Causa (El viento rompió...)"] },
+                    { funcion: "CD", definicion: "Sustituible por LO/LA/LOS/LAS. Si es animado lleva 'a'.", tipos: ["Tema (Leo un libro)", "Paciente (Saludo a Ana)", "Alerta: Evitar Leísmo/Laísmo."] },
+                    { funcion: "CI Argumental", definicion: "Sustituible por LE/LES. Exigido por el verbo (dar, gustar, decir).", tipos: ["Destinatario (Di el libro a Luis)", "Experimentante (Le gusta el cine)"] },
+                    { funcion: "CRV", definicion: "Preposición exigida por el verbo. No sustituible por pronombre átono.", tipos: ["Tema (Hablar de política)", "Origen (Provenir de Francia)", "Meta (Acceder al cargo)"] },
+                    { funcion: "CLA", definicion: "Ubicación exigida por verbos no copulativos (residir, poner, ubicar).", tipos: ["Locativo (Reside en Madrid)"] },
+                    { funcion: "C. Modo Arg.", definicion: "Manera exigida (portarse, vestir, tratar). No eliminable.", tipos: ["Manera (Portarse bien)"] },
+                    { funcion: "C. Medida Arg.", definicion: "Cantidad exigida (pesar, medir, costar, durar).", tipos: ["Medida (Pesa 80kg)"] }
+                ],
+                adjuntos: [
+                    { funcion: "CC", definicion: "Adjuntos no exigidos. Eliminables sin agramaticalidad.", tipos: ["Lugar, Tiempo, Modo, Cantidad, Compañía, Instrumento, Causa, Finalidad..."] },
+                    { funcion: "CI Adjunto", definicion: "Dativo no argumental. Pista: Si se quita, la oración sigue teniendo sentido pleno.", tipos: ["Ético (No me llores)", "Aspectual (Se leyó el libro)", "Posesivo (Le rompí la camisa)", "Beneficiario (Me buscó un piso)"] },
+                    { funcion: "C. Agente", definicion: "En pasiva. Realiza la acción. Introducido por 'por'.", tipos: ["Agente (Fue visto por todos)"], nota: "Estatus híbrido: Semánticamente necesario, sintácticamente omitible." }
+                ],
+                predicados: [
+                    { funcion: "Atributo", definicion: "Con verbos copulativos (ser, estar, parecer) y semicopulativos. Concuerda con el sujeto.", tipos: ["Cualidad (Es alto)", "Identidad (Es el jefe)", "Locativo (Está en Madrid)", "Con Semicopulativo: Se volvió loco (pierde sdo. léxico)."] },
+                    { funcion: "C. Predicativo", definicion: "Doble predicación (modifica a verbo y a SN).", tipos: ["Concordancia con Sujeto (Llegó cansada)", "Concordancia con CD (Lo compró barato)"] }
+                ]
+            },
+            especiales: [
+                {
+                    titulo: "Categorías Transversales (NGLE)",
+                    desc: "Análisis actual de los 'pronombres' tradicionales.",
+                    items: [
+                        "Posesivos: Son Determinantes (mi casa) o Adjetivos (la casa es mía). 'La mía' = Det + Sust. Tácito.",
+                        "Demostrativos: Son Determinantes (este libro). SOLO los neutros (esto, eso, aquello) son Pronombres.",
+                        "Cuantificadores: Transversales entre Determinante (mucho pan) y Adverbio (corre mucho).",
+                        "Relativos: 'Cuyo' (Det), 'Quien' (Pron), 'Donde' (Adv).",
+                        "Interrogativos: 'Qué libro' (Det), 'Qué quieres' (Pron)."
+                    ]
+                },
+                {
+                    titulo: "Preposición vs Conjunción",
+                    desc: "Prueba del Caso (Pronombres).",
+                    items: [
+                        "Preposición: Rige caso TÉRMINO. Ej: 'Por ti' (Correcto), 'Por *tú' (Incorrecto).",
+                        "Conjunción: Rige caso RECTO (Sujeto). Ej: 'Pero tú' (Correcto), 'Pero *ti' (Incorrecto)."
+                    ]
+                },
+                {
+                    titulo: "Locuciones",
+                    desc: "Grupos de palabras lexicalizados (una sola pieza gramatical).",
+                    items: [
+                        "Nominales: 'Luna de miel', 'Carne de cañón'",
+                        "Verbales: 'Echar de menos', 'Hacer añicos', 'Darse cuenta'",
+                        "Adverbiales: 'A lo mejor', 'De repente', 'A oscuras'",
+                        "Preposicionales: 'A causa de', 'En vez de'",
+                        "Conjuntivas: 'Sin embargo', 'Ya que', 'Puesto que'"
+                    ]
+                }
+            ],
+            papelesSemanticos: [
+                { rol: "AGENTE", desc: "Realiza la acción voluntariamente.", ej: "MARÍA corre." },
+                { rol: "CAUSA", desc: "Entidad sin voluntad que provoca la acción.", ej: "El VIENTO cerró la puerta." },
+                { rol: "PACIENTE", desc: "Sufre la acción o cambia de estado.", ej: "El ÁRBOL cayó." },
+                { rol: "TEMA", desc: "Ente desplazado o localizado (sin cambio interno).", ej: "Lanzó la BOLA. / Hablan DE FÚTBOL" },
+                { rol: "EXPERIMENTANTE", desc: "Siente o percibe (procesos psicológicos).", ej: "A LUIS le gusta." },
+                { rol: "META", desc: "Destino del movimiento.", ej: "Voy al GIMNASIO." },
+                { rol: "ORIGEN", desc: "Procedencia.", ej: "Proviene DE ROMA." },
+                { rol: "LOCATIVO", desc: "Lugar estático.", ej: "Reside AQUÍ." }
+            ],
+            diferencias: [
+                {
+                    titulo: "Pasiva Refleja vs Impersonal Refleja",
+                    claves: [
+                        { etiqueta: "Sujeto", pasiva: "SÍ (Paciente, concuerda).", impersonal: "NO tiene." },
+                        { etiqueta: "Verbo", pasiva: "3ª Sing o Plural.", impersonal: "Solo 3ª Singular." },
+                        { etiqueta: "Transitividad", pasiva: "Solo verbos transitivos.", impersonal: "Transitivos o Intransitivos." },
+                        { etiqueta: "Ejemplo", pasiva: "'Se venden pisos' (Pisos = Sujeto).", impersonal: "'Se recibe a los embajadores' (A los... = CD)." }
+                    ]
+                },
+                {
+                    titulo: "CLA vs CRV vs Atributo Locativo",
+                    claves: [
+                        { etiqueta: "CLA", pasiva: "Ubicación fija exigida (Residir en Madrid).", impersonal: "Semánticamente locativo." },
+                        { etiqueta: "CRV", pasiva: "Dirección/Movimiento (Ir a Madrid).", impersonal: "Semánticamente origen/meta." },
+                        { etiqueta: "Atributo Loc.", pasiva: "Con Estar (Está en Madrid).", impersonal: "Verbo Copulativo." }
+                    ]
+                },
+                 {
+                    titulo: "Andar: Semicopulativo vs Predicativo",
+                    claves: [
+                        { etiqueta: "Semicopulativo", pasiva: "'Ando despistado'.", impersonal: "Equivale a 'Estoy' + Atributo." },
+                        { etiqueta: "Predicativo", pasiva: "'Ando deprisa'.", impersonal: "Acción de caminar + CC Modo." }
+                    ]
+                }
+            ]
+        };
+
+        const paresMinimos = [
+            {
+                id: 1,
+                oracionA: "Falta café.",
+                oracionB: "Falta mi café.",
+                analisisA: "Sustantivo incontable (materia).",
+                analisisB: "Sustantivo contable y definido.",
+                palabrasClave: ["Incontable", "Determinante", "Recategorización"],
+                tipo: "contraste", 
+                conclusion: "ANÁLISIS CONTRASTIVO: En A, 'café' es incontable (materia). En B, la presencia del determinante 'mi' acota el significado, transformándolo en una unidad específica."
+            },
+            {
+                id: 2,
+                oracionA: "*Descansan niños.",
+                oracionB: "Nacen niños.",
+                analisisA: "Agramatical (Inergativo).",
+                analisisB: "Gramatical (Inacusativo).",
+                palabrasClave: ["Inergativo", "Inacusativo", "Sujeto Escueto"],
+                tipo: "regla", 
+                conclusion: "REGLA GRAMATICAL: Los verbos inacusativos (nacer) permiten sujetos pospuestos sin determinante. Los inergativos (descansar) rechazan esta estructura."
+            },
+            {
+                id: 3,
+                oracionA: "Los problemas son pasajeros.",
+                oracionB: "Los problemas son los pasajeros.",
+                analisisA: "Adjetivo (Cualidad).",
+                analisisB: "Sustantivo (Identidad).",
+                palabrasClave: ["Adjetivo", "Artículo", "Sustantivación"],
+                tipo: "contraste",
+                conclusion: "ANÁLISIS CONTRASTIVO: En A, 'pasajeros' es un adjetivo. En B, el artículo 'los' sustantiva la palabra, convirtiendo el atributo en una identificación."
+            },
+            {
+                id: 4,
+                oracionA: "Portaos bien.",
+                oracionB: "Cocina bien.",
+                analisisA: "C. Modo Argumental.",
+                analisisB: "Adjunto (CC Modo).",
+                palabrasClave: ["Argumento", "Adjunto", "Eliminación"],
+                tipo: "contraste",
+                conclusion: "ANÁLISIS CONTRASTIVO: 'Bien' en B es un adjunto opcional. En A, 'Portarse' EXIGE expresar la manera; si eliminamos 'bien', la oración es agramatical."
+            },
+            {
+                id: 5,
+                oracionA: "Reside en Madrid.",
+                oracionB: "Está en Madrid.",
+                analisisA: "C. Locativo Argumental.",
+                analisisB: "Atributo Locativo.",
+                palabrasClave: ["Copulativo", "Predicativo", "Locativo"],
+                tipo: "contraste",
+                conclusion: "ANÁLISIS CONTRASTIVO: 'Estar' es copulativo (Atributo Locativo). 'Residir' es predicativo y exige un lugar fijo (CLA)."
+            }
+        ];
+
+        const desafios = [
+            {
+                pistas: ["Verbo Inacusativo", "Sujeto pospuesto escueto", "Evento o aparición"],
+                opciones: ["Trabajan obreros.", "Faltan papeles.", "Lloran niños.", "Cantan pájaros."],
+                correcta: 1,
+                explicacion: "'Faltar' es inacusativo (sujeto paciente/tema) y admite sujeto sin determinante. Los otros son inergativos."
+            },
+            {
+                pistas: ["Locución Verbal", "Significado unitario", "No composicional"],
+                opciones: ["Pelar patatas.", "Hacer añicos.", "Beber agua.", "Comprar pan."],
+                correcta: 1,
+                explicacion: "'Hacer añicos' significa 'destrozar'. Es una unidad indivisible."
+            },
+            {
+                pistas: ["Adjetivo Adverbial", "Antepuesto", "Valor temporal"],
+                opciones: ["El presunto autor.", "El coche rojo.", "La casa grande.", "El libro nuevo."],
+                correcta: 0,
+                explicacion: "'Presunto' no cualifica físicamente, sino que aporta un matiz modal/temporal ('supuestamente')."
+            }
+        ];
+
+        // Banco de preguntas ampliado y aleatorio
+        const allTestQuestions = [
+            { q: "En 'Se venden libros', ¿qué función cumple 'libros'?", options: ["CD", "Sujeto Paciente", "Atributo", "CI"], correct: 1 },
+            { q: "¿Qué estructura tiene un Sintagma Adjetival?", options: ["Det + N + CN", "Mod(Adv) + N + C.Adj", "Enlace + Término", "N + Argumentos"], correct: 1 },
+            { q: "En 'Llegó cansada', 'cansada' es:", options: ["Atributo", "C. Predicativo", "Adjetivo circunstancial", "CN"], correct: 1 },
+            { q: "¿Cuál es una oración impersonal?", options: ["Ella llueve.", "Se alquilan habitaciones.", "Hay muchas personas.", "Faltan sillas."], correct: 2 },
+            { q: "Función de 'de política' en 'Hablan de política':", options: ["CN", "CRV", "CC Tema", "CD"], correct: 1 },
+            { q: "En 'Le di el regalo', el 'le' es:", options: ["CD", "CI Argumental", "CI Adjunto (Beneficiario)", "Dativo Ético"], correct: 1 },
+            { q: "En 'Se lavó las manos' (a sí mismo), la oración es:", options: ["Pasiva Refleja", "Impersonal", "Reflexiva", "Recíproca"], correct: 2 },
+            { q: "¿Qué verbo es inacusativo?", options: ["Llorar", "Correr", "Nacer", "Cantar"], correct: 2 },
+            { q: "En 'La mía es nueva', 'mía' actúa gramaticalmente como:", options: ["Pronombre", "Determinante + Tácito", "Adjetivo sustantivado", "Adverbio"], correct: 1 },
+            { q: "En 'Saludé a Juan', 'a Juan' es:", options: ["CI", "CD (Animado)", "CC Compañía", "CRV"], correct: 1 },
+            { q: "En 'Se volvió loco', 'loco' es:", options: ["Atributo (Semicopulativo)", "CC Modo", "C. Predicativo", "CN"], correct: 0 },
+            { q: "En 'Gente así', 'así' funciona como:", options: ["Adverbio (CN)", "Adjetivo", "Preposición", "Determinante"], correct: 0 },
+            { q: "¿Cuál de estos es un CI Adjunto?", options: ["Le di el libro", "Me gusta el cine", "Se leyó el libro entero", "Le dije la verdad"], correct: 2 },
+            { q: "En 'Portaos bien', 'bien' es:", options: ["CC Modo", "C. Modo Argumental", "Atributo", "C. Predicativo"], correct: 1 },
+            { q: "La oración 'Se insultaron mutuamente' es:", options: ["Reflexiva", "Recíproca", "Pasiva Refleja", "Impersonal"], correct: 1 }
+        ];
+
+        // --- COMPONENTES ---
+
+        const TabButton = ({ active, label, onClick }) => (
+            <button
+                onClick={onClick}
+                className={`px-4 py-2 rounded-xl font-display font-bold uppercase tracking-wider text-xs whitespace-nowrap transition-all ${
+                    active 
+                    ? 'bg-indigo-600 text-white shadow-[0_0_15px_rgba(99,102,241,0.5)] border border-indigo-400 scale-105' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800/50 border border-slate-700/50'
+                }`}
+            >
+                {label}
+            </button>
+        );
+
+        const SectionHeader = ({ title, subtitle, icon }) => (
+            <div className="mb-10 text-center fade-enter-active mt-8">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-900/80 text-indigo-400 mb-4 border border-indigo-500/30 shadow-[0_0_25px_rgba(99,102,241,0.25)] backdrop-blur-md">
+                    {icon}
+                </div>
+                <h2 className="text-3xl md:text-4xl font-display font-bold text-white mb-3 tracking-tight uppercase-safe">{title}</h2>
+                <p className="text-slate-400 max-w-2xl mx-auto text-lg">{subtitle}</p>
+            </div>
+        );
+
+        const Card = ({ title, content, subitems, extra, color = "indigo" }) => (
+            <div className={`glass-panel p-6 rounded-2xl h-full hover:border-${color}-500/50 transition-colors card-hover group`}>
+                <h3 className={`text-xl font-bold text-${color}-300 mb-3 border-b border-slate-700/50 pb-2 group-hover:text-${color}-200 uppercase-safe`}>{title}</h3>
+                {content && <p className="text-sm text-slate-300 italic mb-4">{content}</p>}
+                {subitems && (
+                    <ul className="space-y-2">
+                        {subitems.map((sub, idx) => (
+                            <li key={idx} className="text-sm text-slate-400 flex items-start gap-2">
+                                <span className={`text-${color}-500 mt-1`}>▹</span>
+                                {sub}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                {extra && (
+                    <div className={`mt-4 p-3 bg-${color}-900/20 rounded-lg border-l-2 border-${color}-500`}>
+                        <p className={`text-xs text-${color}-200 font-medium`}>{extra}</p>
+                    </div>
+                )}
+            </div>
+        );
+
+        const ComparisonCard = ({ data }) => (
+            <div className="glass-panel p-6 rounded-2xl border-t-4 border-t-purple-500 mb-8">
+                <h3 className="text-2xl font-bold text-purple-300 mb-6 text-center uppercase-safe">{data.titulo}</h3>
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                        <thead>
+                            <tr className="bg-slate-900/50 text-slate-300 border-b border-slate-700">
+                                <th className="p-3">Rasgo</th>
+                                <th className="p-3 text-emerald-400">{data.claves[0].pasiva ? 'Tipo A' : 'Valor'}</th>
+                                <th className="p-3 text-rose-400">{data.claves[0].impersonal ? 'Tipo B' : 'Valor'}</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800">
+                            {data.claves.map((row, i) => (
+                                <tr key={i} className="hover:bg-slate-800/30">
+                                    <td className="p-3 font-bold text-slate-400">{row.etiqueta}</td>
+                                    <td className="p-3 text-slate-300">{row.pasiva}</td>
+                                    <td className="p-3 text-slate-300">{row.impersonal}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        );
+
+        const TestZone = ({ onBack }) => {
+            const [currentQuestions, setCurrentQuestions] = useState([]);
+            const [answers, setAnswers] = useState({});
+            const [showResults, setShowResults] = useState(false);
+
+            useEffect(() => {
+                const shuffled = [...allTestQuestions].sort(() => 0.5 - Math.random());
+                setCurrentQuestions(shuffled.slice(0, 5));
+            }, []);
+
+            const handleSelect = (qIndex, optIndex) => {
+                setAnswers(prev => ({...prev, [qIndex]: optIndex}));
+            };
+
+            const resetTest = () => {
+                setAnswers({});
+                setShowResults(false);
+                const shuffled = [...allTestQuestions].sort(() => 0.5 - Math.random());
+                setCurrentQuestions(shuffled.slice(0, 5));
+            };
+
+            return (
+                <div className="max-w-3xl mx-auto space-y-6 fade-enter-active">
+                    <div className="text-left mb-4">
+                         <button onClick={onBack} className="text-indigo-400 text-sm hover:text-white flex items-center gap-1 transition-colors"><Icons.Back /> Volver al Menú</button>
+                    </div>
+                    <div className="bg-indigo-900/20 p-4 rounded-xl border border-indigo-500/30 text-center mb-8">
+                        <h4 className="text-indigo-300 font-bold mb-2">Autoevaluación Rápida</h4>
+                        <p className="text-sm text-slate-400">Preguntas aleatorias para ponerte a prueba.</p>
+                    </div>
+                    
+                    {currentQuestions.map((q, i) => {
+                        return (
+                            <div key={i} className="glass-panel p-6 rounded-2xl">
+                                <p className="text-lg font-bold text-white mb-4">{i + 1}. {q.q}</p>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    {q.options.map((opt, optIdx) => (
+                                        <button
+                                            key={optIdx}
+                                            onClick={() => handleSelect(i, optIdx)}
+                                            disabled={showResults}
+                                            className={`p-3 rounded-lg text-left text-sm font-medium transition-all ${
+                                                showResults 
+                                                    ? (optIdx === q.correct 
+                                                        ? "bg-emerald-500/20 border border-emerald-500 text-emerald-200"
+                                                        : (answers[i] === optIdx ? "bg-rose-500/20 border border-rose-500 text-rose-200" : "bg-slate-800/50 opacity-50"))
+                                                    : (answers[i] === optIdx 
+                                                        ? "bg-indigo-600 text-white shadow-lg" 
+                                                        : "bg-slate-800/50 hover:bg-slate-700 text-slate-300")
+                                            }`}
+                                        >
+                                            {opt}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        );
+                    })}
+                    
+                    <div className="text-center pt-6 pb-12">
+                        {!showResults ? (
+                            <button 
+                                onClick={() => setShowResults(true)}
+                                disabled={Object.keys(answers).length < currentQuestions.length}
+                                className="px-8 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold rounded-xl disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-lg hover:scale-105 transition-all"
+                            >
+                                Verificar Respuestas
+                            </button>
+                        ) : (
+                            <button 
+                                onClick={resetTest}
+                                className="px-8 py-3 bg-slate-700 text-white font-bold rounded-xl hover:bg-slate-600 transition-all"
+                            >
+                                Intentar Otras Preguntas
+                            </button>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const RolesTable = ({ roles }) => (
+            <div className="glass-panel p-0 rounded-2xl overflow-hidden fade-enter-active border border-indigo-500/20">
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                        <thead>
+                            <tr className="bg-slate-900/80 border-b border-slate-700">
+                                <th className="p-4 text-sm font-bold text-indigo-300 uppercase tracking-wider w-1/4">Papel Semántico</th>
+                                <th className="p-4 text-sm font-bold text-slate-300 uppercase tracking-wider w-1/3">Definición</th>
+                                <th className="p-4 text-sm font-bold text-slate-300 uppercase tracking-wider">Ejemplo</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-700/50">
+                            {roles.map((r, i) => (
+                                <tr key={i} className="hover:bg-indigo-900/10 transition-colors">
+                                    <td className="p-4">
+                                        <span className="text-xs font-bold text-white bg-indigo-600/20 border border-indigo-500/30 px-2 py-1 rounded shadow-[0_0_10px_rgba(99,102,241,0.1)]">
+                                            {r.rol}
+                                        </span>
+                                    </td>
+                                    <td className="p-4 text-sm text-slate-400">{r.desc}</td>
+                                    <td className="p-4 text-sm text-slate-300 font-medium italic">"{r.ej}"</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        );
+
+        const LabPair = ({ pair, onBack }) => {
+            const [step, setStep] = useState(0); 
+
+            return (
+                <div className="glass-panel p-6 md:p-8 rounded-3xl mb-10 relative overflow-hidden group">
+                    <div className={`absolute top-0 left-0 w-1 h-full bg-gradient-to-b ${pair.tipo === 'regla' ? 'from-rose-500 to-orange-500' : 'from-emerald-500 to-cyan-500'}`}></div>
+                    
+                    <div className="flex justify-between items-center mb-6 pl-4">
+                        <span className={`text-xs font-bold uppercase tracking-widest px-2 py-1 rounded ${pair.tipo === 'regla' ? 'text-rose-400 bg-rose-900/20 border border-rose-500/30' : 'text-emerald-400 bg-emerald-900/20 border border-emerald-500/30'}`}>
+                            {pair.tipo === 'regla' ? 'Detectar Agramaticalidad' : 'Análisis Contrastivo'}
+                        </span>
+                        {onBack && <button onClick={onBack} className="text-xs text-slate-400 hover:text-white flex items-center gap-1"><Icons.Back /> Cerrar</button>}
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8 pl-2">
+                        <div className="relative">
+                            <div className="bg-slate-900/40 p-6 rounded-2xl border border-slate-700/50 h-full flex flex-col justify-center items-center text-center backdrop-blur-sm">
+                                <span className="absolute top-3 left-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Opción A</span>
+                                <p className="text-2xl text-white font-serif italic mb-4">"{pair.oracionA}"</p>
+                                {step >= 2 && (
+                                    <div className="inline-block px-3 py-1 rounded bg-slate-800 text-slate-300 text-xs font-bold border border-slate-600 fade-enter-active">
+                                        {pair.analisisA}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="relative">
+                            <div className="bg-slate-900/40 p-6 rounded-2xl border border-slate-700/50 h-full flex flex-col justify-center items-center text-center backdrop-blur-sm">
+                                <span className="absolute top-3 left-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Opción B</span>
+                                <p className="text-2xl text-white font-serif italic mb-4">"{pair.oracionB}"</p>
+                                {step >= 2 && (
+                                    <div className="inline-block px-3 py-1 rounded bg-slate-800 text-slate-300 text-xs font-bold border border-slate-600 fade-enter-active">
+                                        {pair.analisisB}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="space-y-6 pl-2">
+                        {step === 0 && (
+                            <div className="text-center">
+                                <button 
+                                    onClick={() => setStep(1)}
+                                    className="group relative inline-flex items-center gap-2 px-8 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold uppercase tracking-wide transition-all hover:scale-105 shadow-lg shadow-indigo-900/50"
+                                >
+                                    <Icons.Microscope /> Iniciar Análisis
+                                </button>
+                            </div>
+                        )}
+
+                        {step >= 1 && (
+                            <div className="bg-slate-800/60 p-5 rounded-2xl border border-slate-700/50 fade-enter-active">
+                                <h4 className="flex items-center gap-2 text-sm font-bold text-indigo-300 uppercase tracking-wider mb-4">
+                                    <Icons.Key /> Palabras Clave (3)
+                                </h4>
+                                <div className="flex flex-wrap gap-2 justify-center">
+                                    {pair.palabrasClave.map((kw, i) => (
+                                        <span key={i} className="px-4 py-2 bg-slate-900 text-slate-200 rounded-lg text-sm border border-slate-700 shadow-sm">
+                                            {kw}
+                                        </span>
+                                    ))}
+                                </div>
+                                {step === 1 && (
+                                    <div className="mt-6 text-center">
+                                        <button 
+                                            onClick={() => setStep(2)}
+                                            className="text-sm font-bold text-emerald-400 hover:text-emerald-300 flex items-center justify-center gap-2 mx-auto transition-colors"
+                                        >
+                                            Ver {pair.tipo === 'regla' ? 'Regla' : 'Solución'} <Icons.Wand />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {step >= 2 && (
+                            <div className={`p-6 rounded-2xl border fade-enter-active relative ${pair.tipo === 'regla' ? 'bg-rose-900/10 border-rose-500/20' : 'bg-emerald-900/10 border-emerald-500/20'}`}>
+                                <div className="absolute top-0 right-0 p-4 opacity-30 text-white"><Icons.Atom /></div>
+                                <h4 className={`text-lg font-display font-bold mb-2 ${pair.tipo === 'regla' ? 'text-rose-300' : 'text-emerald-300'}`}>
+                                    {pair.tipo === 'regla' ? 'Regla Gramatical' : 'Solución del Contraste'}
+                                </h4>
+                                <p className="text-slate-300 leading-relaxed font-light text-sm md:text-base">
+                                    {pair.conclusion}
+                                </p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const DesafioCard = ({ reto, index, onBack }) => {
+            const [selected, setSelected] = useState(null);
+            const isCorrect = selected === reto.correcta;
+
+            return (
+                <div className="glass-panel p-8 rounded-3xl relative border-t-2 border-t-indigo-500">
+                    {onBack && <div className="absolute top-4 right-4"><button onClick={onBack} className="text-xs text-slate-400 hover:text-white flex items-center gap-1"><Icons.Back /> Cerrar</button></div>}
+                    <div className="absolute -top-4 -left-4 w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center font-bold text-white shadow-lg text-lg rotate-3">
+                        {index + 1}
+                    </div>
+                    <div className="flex flex-wrap gap-2 mb-6 justify-center mt-2">
+                        {reto.pistas.map((pista, p) => (
+                            <span key={p} className="px-3 py-1 bg-slate-800 text-indigo-300 border border-indigo-500/20 rounded-full text-xs font-bold uppercase tracking-wider">
+                                {pista}
+                            </span>
+                        ))}
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {reto.opciones.map((op, idx) => (
+                            <button
+                                key={idx}
+                                onClick={() => setSelected(idx)}
+                                disabled={selected !== null}
+                                className={`p-4 rounded-xl text-left font-serif text-lg transition-all ${
+                                    selected === null 
+                                    ? 'bg-slate-800/50 hover:bg-slate-700 hover:border-indigo-500 border border-transparent text-slate-300' 
+                                    : idx === reto.correcta 
+                                        ? 'bg-emerald-500/20 border border-emerald-500/50 text-emerald-100' 
+                                        : selected === idx 
+                                            ? 'bg-rose-500/20 border border-rose-500/50 text-rose-100'
+                                            : 'bg-slate-900 opacity-50'
+                                }`}
+                            >
+                                {op}
+                            </button>
+                        ))}
+                    </div>
+                    {selected !== null && (
+                        <div className={`mt-6 p-4 rounded-xl border ${isCorrect ? 'bg-emerald-900/20 border-emerald-500/20' : 'bg-rose-900/20 border-rose-500/20'} fade-enter-active`}>
+                            <p className="text-sm text-slate-200">
+                                <strong className={isCorrect ? 'text-emerald-400' : 'text-rose-400'}>
+                                    {isCorrect ? '¡Exacto! ' : 'Incorrecto. '}
+                                </strong>
+                                {reto.explicacion}
+                            </p>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const MainApp = () => {
+            const [view, setView] = useState('morfologia');
+            const [search, setSearch] = useState('');
+
+            // Filtrado global recursivo/seguro
+            const filterContent = (items) => {
+                if (!items) return []; 
+                if (!search) return items;
+                const s = search.toLowerCase();
+                
+                return items.filter(item => {
+                    const check = (val) => {
+                        if (typeof val === 'string') return val.toLowerCase().includes(s);
+                        if (Array.isArray(val)) return val.some(check);
+                        if (typeof val === 'object' && val !== null) return Object.values(val).some(check);
+                        return false;
+                    };
+                    return check(item);
+                });
+            };
+
+            // RESULTADOS DE BÚSQUEDA AGREGADOS
+            const searchResults = useMemo(() => {
+                if (!search) return null;
+                return {
+                    morfologia: filterContent([...teoria.morfologia, ...teoria.especiales]),
+                    sintagmas: filterContent(teoria.sintagmas),
+                    oracion: filterContent(teoria.oracion),
+                    sintaxis: filterContent([
+                        ...teoria.sintaxis.argumentos, 
+                        ...teoria.sintaxis.adjuntos, 
+                        ...teoria.sintaxis.predicados,
+                        ...teoria.papelesSemanticos,
+                        ...(teoria.sintaxis.controvertidos || [])
+                    ]),
+                    dificiles: filterContent(teoria.diferencias),
+                    laboratorio: filterContent(paresMinimos),
+                    retos: filterContent(desafios)
+                };
+            }, [search]);
+
+            return (
+                <div className="min-h-screen">
+                    <header className="pt-8 pb-6 px-4 md:px-6 text-center sticky top-0 z-50 glass-header">
+                         <div className="max-w-6xl mx-auto flex flex-col items-center justify-center gap-6 relative">
+                            {/* Título Centrado */}
+                            <div className="text-center z-10">
+                                <h1 className="text-3xl md:text-5xl font-display font-bold text-white tracking-tight uppercase-safe mb-2 drop-shadow-lg">
+                                    Gramática <span className="gradient-text">Lab</span>
+                                </h1>
+                                <div className="flex flex-col items-center gap-1">
+                                    <span className="text-xs text-indigo-300 font-serif italic tracking-wide">"La arquitectura del pensamiento"</span>
+                                    <span className="text-[10px] text-slate-500 uppercase tracking-[0.2em] font-bold border border-slate-700/50 px-2 py-0.5 rounded-full mt-1">PAU 2026</span>
+                                </div>
+                            </div>
+                            
+                            {/* Buscador Posicionado (Absoluto en escritorio, relativo en móvil) */}
+                            <div className="w-full max-w-md md:absolute md:right-0 md:top-1/2 md:-translate-y-1/2 mt-4 md:mt-0">
+                                <div className="relative group">
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-400 transition-colors"><Icons.Search /></span>
+                                    <input 
+                                        type="text" 
+                                        placeholder="Buscar concepto..." 
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        className="w-full pl-12 pr-4 py-2.5 rounded-xl glass-input outline-none focus:border-indigo-500 transition-all text-sm font-sans"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-wrap justify-center gap-2 mt-6 overflow-x-auto pb-2 px-2 no-scrollbar">
+                            {[
+                                {id: 'morfologia', label: 'Morfología'},
+                                {id: 'sintagmas', label: 'Sintagmas'},
+                                {id: 'oracion', label: 'La Oración'},
+                                {id: 'sintaxis', label: 'Funciones'},
+                                {id: 'dificiles', label: 'Dudas'},
+                                {id: 'test', label: 'Práctica'},
+                                {id: 'lab', label: 'Laboratorio'},
+                                {id: 'retos', label: 'Desafíos'}
+                            ].map(tab => (
+                                <TabButton 
+                                    key={tab.id} 
+                                    active={!search && view === tab.id} 
+                                    label={tab.label} 
+                                    onClick={() => { setView(tab.id); setSearch(''); }} 
+                                />
+                            ))}
+                        </div>
+                    </header>
+
+                    <main className="max-w-7xl mx-auto px-4 md:px-6 py-8 pb-20 relative z-0">
+                        
+                        {search ? (
+                             <div className="fade-enter-active space-y-12">
+                                <div className="text-center mb-10">
+                                    <h2 className="text-2xl text-white">Resultados para: <span className="text-indigo-400">"{search}"</span></h2>
+                                    <button onClick={() => setSearch('')} className="mt-4 text-sm text-slate-400 hover:text-white underline">Borrar búsqueda</button>
+                                </div>
+                                
+                                {Object.keys(searchResults).map(key => {
+                                    if (!searchResults[key] || searchResults[key].length === 0) return null;
+                                    return (
+                                        <div key={key} className="mb-12">
+                                            <h3 className="text-xl font-bold text-indigo-400 mb-6 uppercase tracking-wider border-b border-indigo-500/30 pb-2">
+                                                {key.charAt(0).toUpperCase() + key.slice(1)}
+                                            </h3>
+                                            
+                                            {key === 'lab' ? (
+                                                 <div className="space-y-8">
+                                                    {searchResults[key].map(pair => <LabPair key={pair.id} pair={pair} onBack={() => setSearch('')}/>)}
+                                                 </div>
+                                            ) : key === 'retos' ? (
+                                                 <div className="space-y-8">
+                                                    {searchResults[key].map((reto, i) => <DesafioCard key={i} reto={reto} index={i} onBack={() => setSearch('')} />)}
+                                                 </div>
+                                            ) : key === 'dificiles' ? (
+                                                searchResults[key].map((item, i) => <ComparisonCard key={i} data={item} />)
+                                            ) : (
+                                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                                    {searchResults[key].map((item, i) => (
+                                                        <Card key={i} title={item.categoria || item.nombre || item.tipo || item.funcion || item.rol || item.titulo} 
+                                                              content={item.definicion || item.estructura || item.desc} 
+                                                              subitems={item.subclases || item.complementos || item.subtipos || item.tipos || item.items} 
+                                                              extra={item.nota || item.ej} 
+                                                              color="indigo" />
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                                
+                                {Object.values(searchResults).every(arr => arr.length === 0) && (
+                                    <div className="text-center py-20 text-slate-500">
+                                        No se encontraron resultados.
+                                    </div>
+                                )}
+                             </div>
+                        ) : (
+                            <>
+                                {view === 'morfologia' && (
+                                    <div className="fade-enter-active grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                        {teoria.morfologia.map((item, i) => (
+                                            <Card key={i} title={item.categoria} content={item.definicion} subitems={item.subclases} extra={item.nota} color="indigo" />
+                                        ))}
+                                        {teoria.especiales.map((item, i) => (
+                                            <Card key={`esp-${i}`} title={item.titulo} content={item.desc} subitems={item.items} color="purple" />
+                                        ))}
+                                    </div>
+                                )}
+
+                                {view === 'sintagmas' && (
+                                    <div className="fade-enter-active">
+                                        <SectionHeader title="Sintagmas" subtitle="Estructura interna y componentes." icon={<Icons.Layers />} />
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                            {teoria.sintagmas.map((item, i) => (
+                                                <Card key={i} title={item.nombre} content={`Estructura: ${item.estructura}`} subitems={item.complementos} extra={`Ej: ${item.ej}`} color="teal" />
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {view === 'oracion' && (
+                                    <div className="fade-enter-active">
+                                        <SectionHeader title="Clasificación de la Oración" subtitle="Criterios semánticos y sintácticos." icon={<Icons.Target />} />
+                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                            {teoria.oracion.map((item, i) => (
+                                                <Card key={i} title={item.tipo} content={item.desc} subitems={item.subtipos} color="rose" />
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {view === 'sintaxis' && (
+                                    <div className="fade-enter-active space-y-12">
+                                        <div>
+                                            <h3 className="text-xl font-bold text-indigo-400 mb-4 pl-4 border-l-4 border-indigo-500 uppercase-safe">Argumentos</h3>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                                {teoria.sintaxis.argumentos.map((item, i) => (
+                                                    <Card key={i} title={item.funcion} content={item.definicion} subitems={item.tipos} color="indigo" />
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <h3 className="text-xl font-bold text-blue-400 mb-4 pl-4 border-l-4 border-blue-500 uppercase-safe">Papeles Semánticos</h3>
+                                            <RolesTable roles={teoria.papelesSemanticos} />
+                                        </div>
+                                        <div>
+                                            <h3 className="text-xl font-bold text-emerald-400 mb-4 pl-4 border-l-4 border-emerald-500 uppercase-safe">Adjuntos</h3>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                                {teoria.sintaxis.adjuntos.map((item, i) => (
+                                                    <Card key={i} title={item.funcion} content={item.definicion} subitems={item.tipos} extra={item.nota} color="emerald" />
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <h3 className="text-xl font-bold text-purple-400 mb-4 pl-4 border-l-4 border-purple-500 uppercase-safe">Predicados</h3>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                                {teoria.sintaxis.predicados.map((item, i) => (
+                                                    <Card key={i} title={item.funcion} content={item.definicion} subitems={item.tipos} color="purple" />
+                                                ))}
+                                            </div>
+                                        </div>
+                                        {teoria.sintaxis.controvertidos && (
+                                            <div>
+                                                <h3 className="text-xl font-bold text-amber-400 mb-4 pl-4 border-l-4 border-amber-500 uppercase-safe">Estatus Controvertido</h3>
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                                    {teoria.sintaxis.controvertidos.map((item, i) => (
+                                                        <Card key={i} title={item.funcion} content={item.definicion} subitems={item.tipos} extra={item.nota} color="amber" />
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                                {view === 'dificiles' && (
+                                    <div className="fade-enter-active max-w-4xl mx-auto">
+                                        <SectionHeader title="Conceptos Difíciles" subtitle="Comparaciones clave y puntos críticos." icon={<Icons.Key />} />
+                                        {teoria.diferencias.map((item, i) => (
+                                            <ComparisonCard key={i} data={item} />
+                                        ))}
+                                    </div>
+                                )}
+
+                                {view === 'test' && (
+                                    <div className="fade-enter-active">
+                                        <SectionHeader title="Zona de Prácticas" subtitle="Ejercicios de reconocimiento rápido." icon={<Icons.Puzzle />} />
+                                        <TestZone onBack={goBackToMenu} />
+                                    </div>
+                                )}
+
+                                {view === 'lab' && (
+                                    <div className="fade-enter-active max-w-4xl mx-auto">
+                                        <div className="text-left mb-4">
+                                            <button onClick={goBackToMenu} className="text-indigo-400 text-sm hover:text-white flex items-center gap-1 transition-colors"><Icons.Back /> Volver</button>
+                                        </div>
+                                        <SectionHeader title="Laboratorio de Pares Mínimos" subtitle="Observa las diferencias sutiles." icon={<Icons.Microscope />} />
+                                        <div className="space-y-8">
+                                            {paresMinimos.map((pair) => (
+                                                <LabPair key={pair.id} pair={pair} />
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {view === 'retos' && (
+                                    <div className="fade-enter-active max-w-3xl mx-auto">
+                                        <div className="text-left mb-4">
+                                            <button onClick={goBackToMenu} className="text-indigo-400 text-sm hover:text-white flex items-center gap-1 transition-colors"><Icons.Back /> Volver</button>
+                                        </div>
+                                        <SectionHeader title="Análisis Inverso" subtitle="Deduce la oración a partir de las pistas." icon={<Icons.Wand />} />
+                                        <div className="space-y-8">
+                                            {desafios.map((reto, i) => (
+                                                <DesafioCard key={i} reto={reto} index={i} />
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </>
+                        )}
+
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<MainApp />);
+    </script>
+</body>
+</html>
